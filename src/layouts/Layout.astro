@@ -53,16 +53,33 @@ const ogImageURL = new URL(image, siteURL).href;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageURL} />
 
-    <!-- Anti-Flicker Script for System Dark Mode -->
+    <!-- Browser chrome colour per device theme -->
+    <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0D0D0F" media="(prefers-color-scheme: dark)" />
+
+    <!-- Anti-Flicker Theme Script: stored override, else device theme (live) -->
     <script is:inline>
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
+      (() => {
+        const root = document.documentElement;
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const stored = () => {
+          try { return localStorage.getItem('theme'); } catch { return null; }
+        };
+        const apply = () => {
+          const s = stored();
+          root.classList.toggle('dark', s ? s === 'dark' : mq.matches);
+        };
+        apply();
+        mq.addEventListener('change', () => {
+          if (stored()) return;
+          apply();
+          document.dispatchEvent(new Event('themechange'));
+        });
+        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('theme-ready')));
+      })();
     </script>
   </head>
-  <body class="bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased font-sans transition-colors duration-200">
+  <body class="bg-canvas text-ink dark:bg-obsidian dark:text-ink-dark antialiased font-sans">
     <slot />
   </body>
 </html>

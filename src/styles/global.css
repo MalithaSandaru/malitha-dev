@@ -6,4 +6,68 @@
 @theme {
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+
+  /* Eye-comfort surfaces & ink (no pure black / white) */
+  --color-canvas: #FAFAFA;
+  --color-canvas-2: #F5F5F7;
+  --color-ink: #1D1D1F;
+  --color-obsidian: #0D0D0F;
+  --color-obsidian-2: #161618;
+  --color-ink-dark: #EDEDEF;
+
+  /* Calm motion */
+  --ease-calm: cubic-bezier(0.16, 1, 0.3, 1);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: var(--ease-calm);
+
+  --animate-breathe: breathe 3.2s ease-in-out infinite;
+
+  @keyframes breathe {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  body {
+    line-height: 1.6;
+  }
+
+  /* Fade colours on theme switch only after first paint, so page load never animates */
+  html.theme-ready body {
+    transition: background-color 180ms var(--ease-calm), color 180ms var(--ease-calm);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(29 29 31 / 0.4);
+    outline-offset: 3px;
+    border-radius: 0.5rem;
+  }
+
+  .dark :focus-visible {
+    outline-color: rgb(237 237 239 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition-duration: 0.01ms !important;
+      translate: none !important;
+      scale: none !important;
+    }
+  }
 }
