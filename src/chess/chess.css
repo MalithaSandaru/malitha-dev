@@ -1,0 +1,354 @@
+/* Chess board + controls. Loaded lazily with the game (imported by app.ts). */
+
+.chess {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --panel: #FAFAFA;
+  --sq-l: #F1F2F4;
+  --sq-d: #D3D8DF;
+  --pw-fill: #FDFDFD;
+  --pw-line: #1D1D1F;
+  --pw-detail: #1D1D1F;
+  --pb-fill: #2B2C31;
+  --pb-line: #1D1D1F;
+  --pb-detail: #E4E5E9;
+  --hint: rgb(29 29 31 / 0.2);
+  --sel: rgb(29 29 31 / 0.08);
+  --last: rgb(234 179 8 / 0.22);
+  --check: rgb(239 68 68 / 0.5);
+  --coord: rgb(29 29 31 / 0.38);
+  --hairline: rgb(0 0 0 / 0.07);
+  --hairline-strong: rgb(0 0 0 / 0.14);
+  --muted: #71717B;
+  --ink: #1D1D1F;
+  --chip: rgb(245 245 247 / 0.6);
+  --chip-on: #FFFFFF;
+}
+
+.dark .chess {
+  --panel: #161618;
+  --sq-l: #34363C;
+  --sq-d: #26282D;
+  --pw-fill: #EDEDEF;
+  --pw-line: #0D0D0F;
+  --pw-detail: #0D0D0F;
+  --pb-fill: #0F1013;
+  --pb-line: #8E9099;
+  --pb-detail: #8E9099;
+  --hint: rgb(237 237 239 / 0.22);
+  --sel: rgb(237 237 239 / 0.08);
+  --last: rgb(234 179 8 / 0.16);
+  --check: rgb(248 113 113 / 0.45);
+  --coord: rgb(237 237 239 / 0.32);
+  --hairline: rgb(255 255 255 / 0.07);
+  --hairline-strong: rgb(255 255 255 / 0.14);
+  --muted: #9F9FA9;
+  --ink: #EDEDEF;
+  --chip: rgb(22 22 24 / 0.6);
+  --chip-on: #2A2C31;
+}
+
+/* Board */
+.chess-board-wrap {
+  position: relative;
+  width: var(--board);
+}
+
+.chess-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+
+.sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--sq-l);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sq-d {
+  background: var(--sq-d);
+}
+
+.chess-board[aria-busy='true'] .sq {
+  cursor: default;
+}
+
+.sq::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  transition: background 180ms var(--ease);
+  pointer-events: none;
+}
+
+.sq.is-last::before {
+  background: var(--last);
+}
+
+.sq.is-selected::before {
+  background: var(--sel);
+}
+
+.sq.is-check::before {
+  background: radial-gradient(circle, var(--check) 0%, transparent 72%);
+}
+
+.sq.is-target::after,
+.sq.is-capture::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+.sq.is-target::after {
+  width: 26%;
+  height: 26%;
+  background: var(--hint);
+}
+
+.sq.is-capture::after {
+  inset: 7%;
+  box-shadow: inset 0 0 0 3px var(--hint);
+}
+
+.sq:focus-visible {
+  outline-offset: -3px;
+  border-radius: 0;
+}
+
+.sq .pc {
+  position: relative;
+  z-index: 1;
+  width: 84%;
+  height: 84%;
+}
+
+.coord {
+  position: absolute;
+  font: 500 9px/1 var(--font-mono, ui-monospace, monospace);
+  color: var(--coord);
+  pointer-events: none;
+  user-select: none;
+}
+
+.coord-r {
+  top: 3px;
+  left: 4px;
+}
+
+.coord-f {
+  right: 4px;
+  bottom: 3px;
+}
+
+/* Pieces */
+.pc .f {
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.pc-w .f {
+  fill: var(--pw-fill);
+  stroke: var(--pw-line);
+}
+
+.pc-b .f {
+  fill: var(--pb-fill);
+  stroke: var(--pb-line);
+}
+
+.pc .d {
+  fill: none;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.pc-w .d {
+  stroke: var(--pw-detail);
+}
+
+.pc-b .d {
+  stroke: var(--pb-detail);
+}
+
+.pc-w .e {
+  fill: var(--pw-detail);
+}
+
+.pc-b .e {
+  fill: var(--pb-detail);
+}
+
+/* Promotion picker */
+.chess-promo {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgb(250 250 250 / 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.dark .chess-promo {
+  background: rgb(13 13 15 / 0.5);
+}
+
+.chess-promo[hidden] {
+  display: none;
+}
+
+.chess-promo-row {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--hairline), 0 12px 32px -14px rgb(0 0 0 / 0.25);
+}
+
+.promo-btn {
+  display: grid;
+  place-items: center;
+  width: calc(var(--board) / 7);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sq-l);
+  cursor: pointer;
+  transition: background-color 180ms var(--ease);
+}
+
+.promo-btn:hover {
+  background: var(--sq-d);
+}
+
+.promo-btn .pc {
+  width: 80%;
+  height: 80%;
+}
+
+/* Bottom bar */
+.chess-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  width: var(--board);
+  margin-top: 14px;
+  font: 400 12px/1.2 var(--font-mono, ui-monospace, monospace);
+}
+
+.chess-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  transition: color 180ms var(--ease);
+}
+
+.chess-status[data-state='check'],
+.chess-status[data-state='over'] {
+  color: var(--ink);
+}
+
+.chess-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.chess-status[data-state='thinking'] .chess-dot {
+  background: #10B981;
+  opacity: 1;
+  box-shadow: 0 0 8px #10B981;
+  animation: chess-breathe 1.6s ease-in-out infinite;
+}
+
+.chess-status[data-state='check'] .chess-dot {
+  background: #EF4444;
+  opacity: 0.8;
+}
+
+@keyframes chess-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.chess-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chess-btn,
+.chess-seg {
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--chip);
+}
+
+.chess-btn {
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 180ms var(--ease), border-color 180ms var(--ease), opacity 180ms var(--ease);
+}
+
+.chess-btn:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+
+.chess-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.chess-seg {
+  display: inline-flex;
+  padding: 2px;
+}
+
+.chess-seg button {
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 180ms var(--ease), background-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+
+.chess-seg button:hover {
+  color: var(--ink);
+}
+
+.chess-seg button[aria-pressed='true'] {
+  background: var(--chip-on);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--hairline), 0 1px 2px rgb(0 0 0 / 0.06);
+}

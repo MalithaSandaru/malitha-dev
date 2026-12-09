@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import ChessLauncher from '../components/ChessLauncher.astro';
 
 const books = [
   { title: "Hatching Twitter", url: "https://www.amazon.com/dp/1591847087" },
@@ -47,7 +48,10 @@ const documentaries = [
       >
         ← Home
       </a>
-      <ThemeToggle />
+      <div class="flex items-center gap-2">
+        <ChessLauncher />
+        <ThemeToggle />
+      </div>
     </header>
 
     <div class="space-y-10">

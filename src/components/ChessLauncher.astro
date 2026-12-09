@@ -1,0 +1,145 @@
+---
+// Header chess button + modal shell. The game (rules, engine worker, board UI,
+// styles) is lazy-loaded from src/chess/app.ts on first open.
+---
+
+<button
+  type="button"
+  data-chess-open
+  aria-label="Play chess"
+  aria-haspopup="dialog"
+  title="Play chess"
+  class="inline-flex items-center justify-center p-1.5 rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-canvas-2/60 dark:bg-obsidian-2/60 text-zinc-500 dark:text-zinc-400 hover:text-ink dark:hover:text-ink-dark hover:border-black/[0.14] dark:hover:border-white/[0.14] transition-colors cursor-pointer"
+>
+  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="5.5" r="2.5"></circle>
+    <path d="M9 19.5 10.5 9.5h3L15 19.5"></path>
+    <path d="M6.5 19.5h11"></path>
+  </svg>
+</button>
+
+<dialog data-chess-dialog aria-label="Chess" class="chess-dialog">
+  <div class="chess-panel bg-canvas dark:bg-obsidian-2 border border-black/[0.07] dark:border-white/[0.07] rounded-3xl p-4 sm:p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-xs font-mono uppercase tracking-widest text-zinc-500 dark:text-zinc-400">Chess</h2>
+      <button
+        type="button"
+        data-chess-close
+        aria-label="Close chess"
+        class="inline-flex items-center justify-center p-1.5 rounded-xl border border-black/[0.07] dark:border-white/[0.07] bg-canvas-2/60 dark:bg-obsidian/60 text-zinc-500 dark:text-zinc-400 hover:text-ink dark:hover:text-ink-dark hover:border-black/[0.14] dark:hover:border-white/[0.14] transition-colors cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div data-chess-root>
+      <div class="chess-skeleton bg-canvas-2 dark:bg-obsidian" aria-hidden="true"></div>
+    </div>
+  </div>
+</dialog>
+
+<style is:global>
+  .chess-panel {
+    --board: min(400px, calc(100vw - 64px));
+    box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.22);
+  }
+
+  .dark .chess-panel {
+    box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.8);
+  }
+
+  .chess-skeleton {
+    width: var(--board);
+    aspect-ratio: 1;
+    border-radius: 14px;
+  }
+
+  .chess-dialog {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow: visible;
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+    transition:
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  .chess-dialog[open] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .chess-dialog::backdrop {
+    background: rgb(13 13 15 / 0);
+    backdrop-filter: blur(0);
+    -webkit-backdrop-filter: blur(0);
+    transition:
+      background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      backdrop-filter 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  .chess-dialog[open]::backdrop {
+    background: rgb(13 13 15 / 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  @starting-style {
+    .chess-dialog[open] {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+
+    .chess-dialog[open]::backdrop {
+      background: rgb(13 13 15 / 0);
+      backdrop-filter: blur(0);
+      -webkit-backdrop-filter: blur(0);
+    }
+  }
+</style>
+
+<script>
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-chess-open]');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-chess-dialog]');
+  const root = dialog?.querySelector<HTMLElement>('[data-chess-root]');
+
+  if (openBtn && dialog && root) {
+    let loading: Promise<void> | null = null;
+    const load = () =>
+      (loading ??= import('../chess/app.ts')
+        .then(({ mount }) => mount(root, dialog))
+        .catch(() => {
+          loading = null;
+          root.innerHTML = '<p class="text-xs font-mono text-zinc-500">Could not load chess. Try again.</p>';
+        }));
+
+    // Nothing chess-related loads until the first click.
+    openBtn.addEventListener('click', () => {
+      dialog.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      void load();
+    });
+
+    dialog.addEventListener('close', () => {
+      document.documentElement.style.overflow = '';
+    });
+
+    dialog.querySelector('[data-chess-close]')?.addEventListener('click', () => dialog.close());
+
+    // Clicks on the backdrop land on the <dialog> element itself, not the panel.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+  }
+</script>

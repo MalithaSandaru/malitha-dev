@@ -32,6 +32,10 @@ Manage the background server with `npx astro dev stop`, `npx astro dev status`, 
   - The `animate-breathe` keyframe.
   - The base layer also defines the global `:focus-visible` ring and the reduced-motion rules.
   - Known issue: the Google Fonts `@import url(...)` comes after `@import "tailwindcss"`. PostCSS warns about it and the build drops it, so Inter and JetBrains Mono never load and the site renders in the system font. Moving that line above the Tailwind import fixes it, but it changes the visible typography, so only do it when asked.
+- **Chess modal**: `src/components/ChessLauncher.astro` (header button + `<dialog>` shell, used in both page headers beside `ThemeToggle`). It must stay lightweight: the only page-load JS is its tiny script, which dynamically imports `src/chess/app.ts` on first click.
+  - **Dependencies:** none (the npm registry was unreachable when it was built). `rules.ts` holds the move generation and game status. `engine.ts` holds the negamax/alpha-beta search with piece-square tables: Focused is depth 3 plus quiescence, Casual is depth 2 with jitter. It runs in `engine.worker.ts`.
+  - **Styles:** `chess.css` is imported with `?inline` and injected on mount, because a plain CSS import would be hoisted into every page's `<head>`.
+  - **Testing rules changes:** run a perft check (e.g. `node` on a script that imports `src/chess/rules.ts`; Node strips the TS types). The start position should give 20 / 400 / 8902 / 197281 at depths 1–4.
 - **Visual language**: inline utility classes throughout. A zinc palette for muted text, a `max-w-2xl` centred column, small uppercase `font-mono` labels, and 1px hairline borders (`border-black/[0.07] dark:border-white/[0.07]`, `0.14` on hover). External links use `target="_blank" rel="noopener noreferrer"` and a `↗` suffix.
 - **Unused starter files**: `src/components/Welcome.astro`, `src/assets/astro.svg`, and `src/assets/background.svg` are leftovers from the Astro template and nothing imports them. `AGENTS.md` is a stale copy of the original Astro starter notes; this file is the source of truth.
 
